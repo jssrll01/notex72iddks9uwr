@@ -3,17 +3,21 @@ import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import Home from './Home.jsx'
 import Editor from './Editor.jsx'
 import { Toasts } from './ui.jsx'
+import { WELCOME_HTML, WELCOME_TITLE, OLD_WELCOME } from './welcome.js'
+import { useSettings, getS } from './settings.js'
 const K = 'notex.docs.v1', KL = 'notex.log.v1'
 const uid = () => Math.random().toString(36).slice(2, 9)
 const mk = (title, html, extra = {}) => { const n = Date.now(); return { id: uid(), title, html, created: n, opened: n, modified: n, starred: false, offline: false, deleted: false, ...extra } }
-const seed = () => [
-  mk('Welcome to Notex', '<h1>Welcome to Notex</h1><p>Write, format and organise your documents. Everything is saved on this device.</p>', { starred: true, offline: true }),
-  mk('Meeting notes', '<h2>Meeting notes</h2><ul><li>Agenda</li><li>Action items</li></ul>', { opened: Date.now() - 86400000 }),
-  mk('Shopping list', '<p>Milk, eggs, bread, coffee, fruit</p>', { opened: Date.now() - 172800000 })
-]
+const seed = () => [mk(WELCOME_TITLE, WELCOME_HTML, { starred: true, offline: true })]
 const load = (k, f) => { try { return JSON.parse(localStorage.getItem(k)) || f() } catch { return f() } }
+const DEFS = { 'Meeting notes': '<h2>Meeting notes</h2><ul><li>Agenda</li><li>Action items</li></ul>', 'Shopping list': '<p>Milk, eggs, bread, coffee, fruit</p>' }
+const migrate = ds => {
+  if (!Array.isArray(ds)) return seed()
+  return ds.filter(d => DEFS[d.title] !== d.html).map(d => (d.title === WELCOME_TITLE && d.html === OLD_WELCOME ? { ...d, html: WELCOME_HTML, modified: Date.now() } : d))
+}
 export default function App() {
-  const [docs, setDocs] = useState(() => load(K, seed))
+  const st = useSettings()
+  const [docs, setDocs] = useState(() => migrate(load(K, seed)))
   const [log, setLog] = useState(() => load(KL, () => []))
   const [openId, setOpenId] = useState(null)
   const [filter, setFilter] = useState('recent')
@@ -23,7 +27,7 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem(K, JSON.stringify(docs)) } catch {} }, [docs])
   useEffect(() => { try { localStorage.setItem(KL, JSON.stringify(log)) } catch {} }, [log])
   const toast = useCallback(m => {
-    const id = uid(); setToasts(t => [...t, { id, m }])
+    if (getS().toasts === false) return; const id = uid(); setToasts(t => [...t, { id, m }])
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 2200)
   }, [])
   const addLog = useCallback(m => setLog(l => [{ t: Date.now(), m }, ...l].slice(0, 50)), [])
@@ -41,7 +45,7 @@ export default function App() {
   }
   const doc = docs.find(d => d.id === openId)
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={st.anim ? 'user' : 'always'}>
       <AnimatePresence mode="wait">
         {doc ? (
           <motion.div key="ed" className="screen" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ duration: 0.22 }}>

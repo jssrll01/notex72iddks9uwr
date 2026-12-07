@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { getS } from './settings.js'
 const P = {
   menu: 'M3 6h18M3 12h18M3 18h18',
   search: 'M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z',
@@ -33,7 +34,8 @@ const P = {
   strike: 'M5 12h14M16 7a4 4 0 0 0-4-2c-2 0-4 1-4 3M8 17a4 4 0 0 0 4 2c2 0 4-1 4-3',
   hi: 'M4 20h16M7 15l7-9 3 3-7 8H7z',
   caret: 'M6 9l6 6 6-6',
-  chev: 'M9 6l6 6-6 6'
+  chev: 'M9 6l6 6-6 6',
+  upload: 'M12 16V4M7 9l5-5 5 5M4 20h16'
 }
 export const Icon = ({ n, s = 22, c = 'currentColor', w = 1.8 }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={n === 'dots' ? 3 : w} strokeLinecap="round" strokeLinejoin="round"><path d={P[n]} /></svg>
@@ -78,14 +80,15 @@ export function Prompt({ title, init = '', ok, onClose, label = 'OK' }) {
 export function Toasts({ list }) {
   return (
     <div className="toasts"><AnimatePresence>
-      {list.map(t => <motion.div key={t.id} layout className="toast" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.22 }}>{t.m}</motion.div>)}
+      {list.map(t => <motion.div key={t.id} className="toast" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.22 }}>{t.m}</motion.div>)}
     </AnimatePresence></div>
   )
 }
-export const txt = h => { const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent || '' }
+const tc = new Map()
+export const txt = h => { h = h || ''; let v = tc.get(h); if (v === undefined) { v = new DOMParser().parseFromString(h, 'text/html').body.textContent || ''; if (tc.size > 300) tc.clear(); tc.set(h, v) } return v }
 export const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export const eh = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-export const hap = (p = 10) => { try { if (navigator.vibrate) navigator.vibrate(p) } catch {} }
+export const hap = (p = 10) => { try { if (getS().haptics !== false && navigator.vibrate) navigator.vibrate(p) } catch {} }
 export const AnimNum = ({ v }) => (
   <span className="an"><AnimatePresence mode="popLayout" initial={false}>
     <motion.span key={v} style={{ display: 'inline-block' }} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.18 }}>{v}</motion.span>

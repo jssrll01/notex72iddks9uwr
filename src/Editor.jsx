@@ -2,18 +2,19 @@ import { useState, useRef, useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Btn, Icon, Pop, Modal, Prompt, Switch, esc, eh, AnimNum } from './ui.jsx'
 import ExportSheet from './ExportSheet.jsx'
+import { getS } from './settings.js'
 const COL = ['#000000', '#d93025', '#e37400', '#188038', '#1a73e8', '#9334e6', '#5f6368']
 const HI = ['#fff475', '#ccff90', '#a7ffeb', '#cbf0f8', '#fdcfe8', '#e8eaed', '#ffffff']
 const CMDS = [['bold', 'b'], ['italic', 'i'], ['underline', 'u'], ['strikeThrough', 's'], ['insertUnorderedList', 'ul'], ['insertOrderedList', 'ol']]
 export default function Editor({ doc, A, toast }) {
-  const ref = useRef(), timer = useRef(), dirty = useRef(false), htmlRef = useRef(doc.html), titleRef = useRef(doc.title), sel = useRef()
+  const ref = useRef(), timer = useRef(), dirty = useRef(false), htmlRef = useRef(doc.html), titleRef = useRef(doc.title), sel = useRef(), aux = useRef()
   const [title, setTitle] = useState(doc.title)
   const [status, setStatus] = useState('saved')
   const [act, setAct] = useState({})
   const [pop, setPop] = useState(null)
   const [menu, setMenu] = useState(false)
   const [sub, setSub] = useState(null)
-  const [opt, setOpt] = useState({ print: true, view: false, suggest: false, spell: true, wc: false, color: '#ffffff', margin: 24 })
+  const [opt, setOpt] = useState({ print: true, view: false, suggest: false, spell: getS().spell !== false, wc: false, color: '#ffffff', margin: 24 })
   const [find, setFind] = useState(null)
   const [modal, setModal] = useState(null)
   const [stats, setStats] = useState({ w: 0, c: 0 })
@@ -31,7 +32,7 @@ export default function Editor({ doc, A, toast }) {
     dirty.current = true
     if (ref.current) htmlRef.current = ref.current.innerHTML
     setStatus('saving'); clearTimeout(timer.current)
-    timer.current = setTimeout(flush, 800); stat(); chkUr()
+    timer.current = setTimeout(flush, 800); clearTimeout(aux.current); aux.current = setTimeout(() => { stat(); chkUr() }, 300)
   }
   useEffect(() => {
     ref.current.innerHTML = doc.html; stat()
@@ -40,8 +41,8 @@ export default function Editor({ doc, A, toast }) {
       if (!ref.current || !ref.current.contains(document.getSelection().anchorNode)) return
       const o = {}; CMDS.forEach(([c, k]) => { try { o[k] = document.queryCommandState(c) } catch {} }); setAct(o); chkUr()
     }
-    document.addEventListener('selectionchange', sc)
-    return () => { document.removeEventListener('selectionchange', sc); flush() }
+    let rq = 0; const sc2 = () => { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; sc() }) }; document.addEventListener('selectionchange', sc2)
+    return () => { document.removeEventListener('selectionchange', sc2); flush() }
   }, [])
   const exec = (c, v) => { ref.current.focus(); document.execCommand(c, false, v); queue() }
   const back = () => { flush(); A.back() }
